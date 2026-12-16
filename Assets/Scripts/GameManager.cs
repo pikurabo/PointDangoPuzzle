@@ -4,13 +4,16 @@ public class GameManager: MonoBehaviour
 {
     [SerializeField] private int vertical;//縦
     [SerializeField] private int horizontal;//横
+    private int horizontalHalf;
     [SerializeField] private float cellSize = 1;//マスの長さ
     float halfCellSize;
     [SerializeField] private Vector2 centerCoordinates = Vector2.zero;//盤面の中心の長さ
     private Vector2 lowerLeftCoordinate;
+    private Vector2 generationPosition;
 
     [SerializeField] private Input input;
     [SerializeField] private BoardViewGenerator boardViewGenerator;
+    [SerializeField] private BlockViewGenerator blockViewGenerator;
 
     private Board board;
     private BlockGeneration blockGeneration;
@@ -25,7 +28,9 @@ public class GameManager: MonoBehaviour
 
     private void Start()
     {
-        lowerLeftCoordinate = centerCoordinates - new Vector2(horizontal / 2, vertical / 2);
+        horizontalHalf = horizontal / 2;
+
+        lowerLeftCoordinate = centerCoordinates - new Vector2(horizontalHalf, vertical / 2);
         halfCellSize = cellSize / 2;
 
         board = new Board(vertical, horizontal);
@@ -35,7 +40,9 @@ public class GameManager: MonoBehaviour
 
         boardViewGenerator.Generator(lowerLeftCoordinate, vertical, horizontal, halfCellSize);
 
-        movingCells = blockGeneration.Generation(horizontal / 2,0);
+        movingCells = blockGeneration.Generation(horizontalHalf, 0);
+        
+        blockViewGenerator.Generator(lowerLeftCoordinate + new Vector2(cellSize / 2, vertical), movingCells);
 
         if (movingCells == null)
         {
