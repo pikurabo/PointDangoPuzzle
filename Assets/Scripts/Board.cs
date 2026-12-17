@@ -18,9 +18,9 @@ public class Board
         return currentBoard;
     }
 
-    public int GetCurrentSquare(int pos)
+    public int GetCurrentSquare(int x, int y)
     {
-        return currentBoard[pos];
+        return currentBoard[y * horizontal + x];
     }
 
     public void SetCurrentSquare(int x, int y, int value)

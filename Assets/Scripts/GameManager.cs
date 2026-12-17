@@ -1,3 +1,6 @@
+using System;
+using TMPro;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class GameManager: MonoBehaviour
@@ -14,11 +17,15 @@ public class GameManager: MonoBehaviour
     [SerializeField] private Input input;
     [SerializeField] private BoardViewGenerator boardViewGenerator;
     [SerializeField] private BlockViewGenerator blockViewGenerator;
+    [SerializeField] private BlockViewMove blockViewMove; 
+
+    [SerializeField] private TextMeshProUGUI text;
 
     private Board board;
     private BlockGeneration blockGeneration;
 
     private (int x, int y)[] movingCells;
+    private (int x, int y)[] destination;
 
     private float fallInterval = 1f;
     private float fallTimer = 0f;
@@ -41,8 +48,21 @@ public class GameManager: MonoBehaviour
         boardViewGenerator.Generator(lowerLeftCoordinate, vertical, horizontal, halfCellSize);
 
         movingCells = blockGeneration.Generation(horizontalHalf, 0);
-        
-        blockViewGenerator.Generator(lowerLeftCoordinate + new Vector2(cellSize / 2, vertical), movingCells);
+
+        destination = new (int x, int y)[movingCells.Length];
+
+        blockViewGenerator.Generator(lowerLeftCoordinate + new Vector2(halfCellSize, vertical - halfCellSize), movingCells);
+
+        for (int i = 0; i < movingCells.Length; i++)
+        {
+            int x = movingCells[i].x;
+            int y = movingCells[i].y;
+
+            text.text += $"X:{x},Y:{y}," +
+                $"boardX:{board.GetCurrentSquare(x, y)},boardY:{board.GetCurrentSquare(x, y)}\n";
+        }
+
+        text.text += "\n";
 
         if (movingCells == null)
         {
@@ -53,6 +73,11 @@ public class GameManager: MonoBehaviour
 
     private void Update()
     {
+        if (movingCells == null)
+        {
+            fallTimer = 0;
+            return;
+        }
         fallTimer += Time.deltaTime;
         if (fallTimer >= fallInterval)
         {
@@ -67,18 +92,35 @@ public class GameManager: MonoBehaviour
         if (value == 0) return;
         if (value > 1 && value < -1) return;
 
-        (int x, int y)[] destination = movingCells;
-
         int distanceTraveled = (translationDistance * value);
 
         for (int i = 0; i < movingCells.Length; i++)
         {
-            destination[i] = (destination[i].x + distanceTraveled, destination[i].y);
+            destination[i] = (movingCells[i].x + distanceTraveled, movingCells[i].y);
 
-            if (destination[i].x >= horizontal || destination[i].x < 0) return;
+            if (destination[i].x >= horizontal || destination[i].x < 0 ||
+                board.GetCurrentSquare(destination[i].x, destination[i].y) != 0)
+            {
+                return;
+            }
         }
 
-        movingCells = destination;
+        Array.Copy(destination, movingCells, destination.Length);
+
+        for (int i = 0; i < movingCells.Length; i++)
+        {
+            int x = movingCells[i].x;
+            int y = movingCells[i].y;
+
+            text.text += $"X:{x},Y:{y}," +
+                $"boardX:{board.GetCurrentSquare(x, y)},boardY:{board.GetCurrentSquare(x, y)}\n";
+        }
+
+        text.text += "\n";
+
+        blockViewMove.Move(value);
+
+        IsConfirmed();
     }
 
     public void BlockFall()
@@ -95,5 +137,54 @@ public class GameManager: MonoBehaviour
         }
 
         movingCells = destination;
+
+        for (int i = 0; i < movingCells.Length; i++)
+        {
+            int x = movingCells[i].x;
+            int y = movingCells[i].y;
+
+            text.text += $"X:{x},Y:{y}," +
+                $"boardX:{board.GetCurrentSquare(x, y)},boardY:{board.GetCurrentSquare(x,y)}\n";
+        }
+
+        text.text += "\n";
+
+        blockViewMove.BlockFall(fallDistance);
+
+        IsConfirmed();
+    }
+
+    public void IsConfirmed()
+    {
+        if (movingCells == null) return;
+
+        for (int i = 0; i < movingCells.Length; i++)
+        {
+            if (movingCells[i].y == vertical - 1)
+            {
+                Confirmed();
+                break;
+            }
+            if (board.GetCurrentSquare(movingCells[i].x, movingCells[i].y + 1) != 0)
+            {
+                Confirmed();
+                break;
+            }
+        }
+    }
+
+    public void Confirmed()
+    {
+        if (movingCells == null) return;
+
+        for (int i = 0; i < movingCells.Length; i++)
+        {
+            board.SetCurrentSquare(movingCells[i].x, movingCells[i].y, 1);
+        }
+
+        movingCells = null;
+        blockViewMove.ClearBlocklist();
+
+        Debug.Log("勝利確定");
     }
 }
